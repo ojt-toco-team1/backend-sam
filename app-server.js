@@ -9,6 +9,7 @@ const { createTasksRouter } = require("./routes/tasks.routes");
 const { createStudentsRouter } = require("./routes/students.routes");
 const { createAchievementRouter } = require("./routes/achievements.routes");
 const { createJsonStore } = require("./lib/json-store");
+const { createSupabaseStore } = require("./lib/supabase-store");
 
 function createApp(options = {}) {
   const config = {
@@ -16,9 +17,22 @@ function createApp(options = {}) {
     adminPassword: options.adminPassword ?? process.env.ADMIN_PASSWORD,
     jwtSecret: options.jwtSecret ?? process.env.JWT_SECRET,
     dataFile: options.dataFile ?? process.env.DATA_FILE ?? "./data/records.json",
+    supabaseUrl: options.supabaseUrl ?? process.env.SUPABASE_URL,
+    supabaseKey:
+      options.supabaseKey ??
+      process.env.SUPABASE_SECRET_KEY ??
+      process.env.SUPABASE_SERVICE_ROLE_KEY,
   };
   const app = express();
-  const storePromise = createJsonStore(config.dataFile);
+  const useSupabase =
+    !options.store &&
+    !options.dataFile &&
+    Boolean(config.supabaseUrl && config.supabaseKey);
+  const storePromise = options.store
+    ? Promise.resolve(options.store)
+    : useSupabase
+      ? createSupabaseStore({ url: config.supabaseUrl, key: config.supabaseKey })
+      : createJsonStore(config.dataFile);
   const authController = createAuthController(config);
 
   app.disable("x-powered-by");
