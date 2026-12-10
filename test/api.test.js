@@ -193,3 +193,58 @@ test('achievement creation rejects an unknown student and invalid completion dat
   });
   assert.equal(unknownStudent.status, 404);
 });
+
+test('register creates a new user and allows logging in with those credentials', async () => {
+  const invalidPassword = await request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Budi',
+      email: 'budi@example.test',
+      password: 'short',
+    }),
+  });
+  assert.equal(invalidPassword.status, 400);
+
+  const registered = await request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Budi',
+      email: 'Budi@example.test',
+      password: 'password1234',
+    }),
+  });
+  assert.equal(registered.status, 201);
+  const regBody = await registered.json();
+  assert.equal(regBody.user.email, 'budi@example.test');
+  assert.equal(regBody.user.name, 'Budi');
+  assert.equal(regBody.user.role, 'member');
+  assert.equal(regBody.user.passwordHash, undefined);
+  assert.equal(typeof regBody.token, 'string');
+
+  const duplicate = await request('/api/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({
+      name: 'Budi Lain',
+      email: 'budi@example.test',
+      password: 'password1234',
+    }),
+  });
+  assert.equal(duplicate.status, 409);
+
+  const loggedIn = await request('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      email: 'budi@example.test',
+      password: 'password1234',
+    }),
+  });
+  assert.equal(loggedIn.status, 200);
+  const loginBody = await loggedIn.json();
+  assert.equal(loginBody.user.email, 'budi@example.test');
+  assert.equal(typeof loginBody.token, 'string');
+
+  const tasksResponse = await fetch(`${baseUrl}/api/tasks`, {
+    headers: { authorization: `Bearer ${loginBody.token}` },
+  });
+  assert.equal(tasksResponse.status, 200);
+});

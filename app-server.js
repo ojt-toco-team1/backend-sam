@@ -33,7 +33,7 @@ function createApp(options = {}) {
     : useSupabase
       ? createSupabaseStore({ url: config.supabaseUrl, key: config.supabaseKey })
       : createJsonStore(config.dataFile);
-  const authController = createAuthController(config);
+  const authController = createAuthController(config, () => storePromise);
 
   app.disable("x-powered-by");
   app.use(express.json({ limit: "1mb" }));
